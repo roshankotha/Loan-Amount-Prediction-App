@@ -19,6 +19,9 @@
 /HW3.pdf
 /HW4
 /HW4 - Copy
+*.csv
+*.gz
+*.parquet
 /HW4-practice.ipynb
 /HW4.docx
 /ITMD_524_Project_Proposal.pdf
