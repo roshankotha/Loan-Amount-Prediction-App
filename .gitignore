@@ -38,3 +38,6 @@
 /W2_PPT_01_Uninformed Search 2_recorded video.txt
 /W8_PPT_02_Midterm Review and Final project.pdf
 /xgb_loan_model.pkl
+__pycache__/
+*.pkl
+.env
