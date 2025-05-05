@@ -3,7 +3,7 @@ import pickle
 import numpy as np
 import pandas as pd
 
-# Load final model, scaler, and feature list
+# Load model, scaler, and features
 with open("final_model.pkl", "rb") as f:
     model = pickle.load(f)
 
@@ -11,38 +11,43 @@ with open("final_scaler.pkl", "rb") as f:
     scaler = pickle.load(f)
 
 with open("final_features.pkl", "rb") as f:
-    feature_list = pickle.load(f)
+    features = pickle.load(f)
 
-st.title("Loan Amount Prediction App")
+st.title("🔍 Loan Amount Prediction App (Gradient Boosting)")
 
-# Collect user input for each feature
+# Separate numerical and one-hot encoded columns
+numerical_features = [
+    'annual_inc', 'dti', 'fico_range_low', 'fico_range_high',
+    'open_acc', 'revol_util', 'total_acc'
+]
+purpose_options = [f.replace("purpose_", "") for f in features if f.startswith("purpose_")]
+home_options = [f.replace("home_ownership_", "") for f in features if f.startswith("home_ownership_")]
+
+# Input: numerical
 user_input = {}
-for feature in feature_list:
-    if 'purpose_' in feature or 'home_ownership_' in feature:
-        continue  # We will handle these separately
-    user_input[feature] = st.number_input(f"Enter {feature}", step=1.0)
+st.subheader("📥 Enter Financial Details:")
+for col in numerical_features:
+    user_input[col] = st.number_input(f"{col.replace('_', ' ').title()}", value=0.0)
 
-# One-hot encode categorical variables
-purpose_options = [f.replace('purpose_', '') for f in feature_list if 'purpose_' in f]
-selected_purpose = st.selectbox("Select purpose", purpose_options)
+# Input: categorical (select boxes)
+st.subheader("🏠 Select Purpose & Home Ownership:")
+selected_purpose = st.selectbox("Loan Purpose", purpose_options)
+selected_home = st.selectbox("Home Ownership", home_options)
 
-home_options = [f.replace('home_ownership_', '') for f in feature_list if 'home_ownership_' in f]
-selected_home = st.selectbox("Select home ownership", home_options)
-
-# Add one-hot columns
-for col in feature_list:
-    if 'purpose_' in col:
+# One-hot encode purpose
+for col in features:
+    if col.startswith("purpose_"):
         user_input[col] = 1 if col == f"purpose_{selected_purpose}" else 0
-    elif 'home_ownership_' in col:
+    elif col.startswith("home_ownership_"):
         user_input[col] = 1 if col == f"home_ownership_{selected_home}" else 0
 
-# Convert to DataFrame
-input_df = pd.DataFrame([user_input])[feature_list]
+# Create DataFrame and reorder columns to match training
+input_df = pd.DataFrame([user_input])[features]
 
-# Scale the input
-input_scaled = scaler.transform(input_df)
+# Scale the data
+scaled_input = scaler.transform(input_df)
 
 # Predict
-if st.button("Predict Loan Amount"):
-    prediction = model.predict(input_scaled)[0]
-    st.success(f"Predicted Loan Amount: ${prediction:,.2f}")
+if st.button("💸 Predict Loan Amount"):
+    prediction = model.predict(scaled_input)[0]
+    st.success(f"🎯 Predicted Loan Amount: ${prediction:,.2f}")
