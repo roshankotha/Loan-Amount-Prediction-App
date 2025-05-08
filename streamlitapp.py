@@ -4,66 +4,81 @@ import numpy as np
 import joblib
 import shap
 import matplotlib.pyplot as plt
-import warnings
-warnings.filterwarnings("ignore")
 
-# ------------------- Load Model & Features ------------------- #
-model = joblib.load("xgb_loan_model.pkl")
-feature_list = joblib.load("model_features.pkl")
+# ------------------- Load Trained Model ------------------- #
+MODEL_PATH = "xgb_loan_model.pkl"
+FEATURES_PATH = "model_features.pkl"
 
-# SHAP explainer (init once)
-explainer = shap.Explainer(model)
+st.set_page_config(page_title="Loan Predictor", layout="centered", initial_sidebar_state="collapsed")
 
-# ------------------- App Layout ------------------- #
-st.set_page_config(page_title="Loan Amount Predictor", layout="centered")
-st.title("\U0001F3E6 Loan Amount Predictor")
-st.markdown("Estimate the **recommended loan amount** based on borrower details.")
+st.markdown("<h1 style='text-align: center;'>🏦 Loan Amount Predictor</h1>", unsafe_allow_html=True)
+st.markdown("### Estimate the **recommended loan amount** based on borrower details.")
 
-with st.sidebar:
-    st.header("About this app")
-    st.info("This tool uses an XGBoost model trained on LendingClub data to predict loan amounts.")
-    st.markdown("Model includes SHAP explanations and monotonic constraints.")
+try:
+    model = joblib.load(MODEL_PATH)
+    feature_list = joblib.load(FEATURES_PATH)
+except Exception as e:
+    st.error(f"❌ Failed to load model or features: {e}")
+    st.stop()
 
-# ------------------- Input Fields ------------------- #
-annual_inc = st.number_input("Annual Income ($)", min_value=1000, step=1000, value=60000)
-dti = st.number_input("Debt-to-Income Ratio (%)", min_value=0.1, max_value=100.0, step=0.1, value=15.0)
-purpose = st.selectbox("Loan Purpose", [
-    'credit_card', 'debt_consolidation', 'home_improvement', 'major_purchase',
-    'small_business', 'car', 'house', 'moving', 'medical', 'vacation', 'wedding', 'other'
-])
-term = st.selectbox("Loan Term", ['36 months', '60 months'])
-home_ownership = st.selectbox("Home Ownership", ['RENT', 'MORTGAGE', 'OWN', 'OTHER'])
+# ------------------- Input Form ------------------- #
+with st.form("loan_form"):
+    annual_inc = st.number_input("Annual Income ($)", min_value=1, value=60000)
+    dti = st.number_input("Debt-to-Income Ratio (%)", min_value=0.0, max_value=100.0, value=20.0)
 
-# ------------------- Input Preprocessing ------------------- #
-input_df = pd.DataFrame([{
-    'annual_inc': annual_inc,
-    'dti': dti,
-    'purpose': purpose,
-    'term': term,
-    'home_ownership': home_ownership
-}])
+    purpose = st.selectbox("Loan Purpose", [
+        'credit_card', 'debt_consolidation', 'home_improvement', 'major_purchase',
+        'small_business', 'car', 'house', 'moving', 'medical', 'vacation', 'wedding', 'other'
+    ])
 
-# One-hot encode and align
-input_encoded = pd.get_dummies(input_df)
-missing_cols = [col for col in feature_list if col not in input_encoded.columns]
-for col in missing_cols:
-    input_encoded[col] = 0
-input_encoded = input_encoded[feature_list]  # Ensure order
+    term = st.selectbox("Loan Term", ['36 months', '60 months'])
 
-# ------------------- Prediction ------------------- #
-if st.button("\U0001F50D Predict Loan Amount"):
+    home_ownership = st.selectbox("Home Ownership", ['RENT', 'MORTGAGE', 'OWN', 'OTHER'])
+
+    submitted = st.form_submit_button("🔍 Predict Loan Amount")
+
+# ------------------- Preprocessing ------------------- #
+if submitted:
+    input_df = pd.DataFrame([{
+        'annual_inc': annual_inc,
+        'dti': dti,
+        'purpose': purpose,
+        'term': term,
+        'home_ownership': home_ownership
+    }])
+
+    # One-hot encode input
+    input_encoded = pd.get_dummies(input_df)
+
+    # Add missing columns
+    for col in feature_list:
+        if col not in input_encoded.columns:
+            input_encoded[col] = 0
+
+    # Reorder to match training
+    input_encoded = input_encoded[feature_list]
+
+    # ------------------- Prediction ------------------- #
     try:
-        pred_log = model.predict(input_encoded)[0]
-        pred_amount = np.expm1(pred_log) if pred_log < 12 else 40000
-
-        st.success(f"\U0001F4B0 Predicted Loan Amount: **${pred_amount:,.2f}**")
+        log_pred = model.predict(input_encoded)[0]
+        prediction = np.expm1(log_pred)
+        st.success(f"💰 Predicted Loan Amount: **${prediction:,.2f}**")
 
         # ------------------- SHAP Explanation ------------------- #
-        st.subheader("\U0001F4CA Feature Impact (SHAP)")
-        shap_values = explainer(input_encoded)
-        fig, ax = plt.subplots(figsize=(10, 4))
-        shap.plots.waterfall(shap_values[0], show=False)
+        st.markdown("### 📊 SHAP Feature Impact")
+
+        shap.initjs()
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer.shap_values(input_encoded)
+
+        fig, ax = plt.subplots()
+        shap.waterfall_plot(shap.Explanation(
+            values=shap_values[0],
+            base_values=explainer.expected_value,
+            data=input_encoded.iloc[0]
+        ), max_display=10, show=False)
+
         st.pyplot(fig)
 
     except Exception as e:
-        st.error(f"❌ Prediction failed: {e}")
+        st.error(f"❌ Prediction or SHAP failed: {e}")
