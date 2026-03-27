@@ -1,0 +1,43 @@
+/accepted_2007_to_2018Q4.csv.gz
+/Amazon_Dataset
+/Ashborn.webp
+/Data_Malware
+/Data_Students_10K.csv
+/DL final project demo.ipynb
+/DL_all_pdfs_merged.pdf
+/Heart Attack Risk Prediction.png
+/heart_attack_dataset.csv
+/heart_attack_dataset_cleaned
+/heart_attack_dataset_cleaned.zip
+/HW1.docx
+/HW1.pdf
+/HW2 (1).docx
+/hw2 q 3.docx
+/HW2_RoshankumarreddyKotha.pdf
+/HW3-2.docx
+/HW3.ipynb
+/HW3.pdf
+/HW4
+/HW4 - Copy
+*.csv
+*.gz
+*.parquet
+/HW4-practice.ipynb
+/HW4.docx
+/ITMD_524_Project_Proposal.pdf
+/loan_cleaned_day2.zip
+/Malware Data
+/Malware_code.ipynb
+/model_features.pkl
+/Q1.pdf
+/Q2.pdf
+/roshanhw3.html
+/Roshan_Kotha_Survey_2.pdf
+/spring2025
+/W1_PPT_01_Intro_merged.pdf
+/W2_PPT_01_Uninformed Search 2_recorded video.txt
+/W8_PPT_02_Midterm Review and Final project.pdf
+/xgb_loan_model.pkl
+__pycache__/
+
+.env
